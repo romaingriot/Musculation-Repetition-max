@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculateur 1RM (Brzycki)</title>
+<style>
+body {
+font-family: Arial, sans-serif;
+margin: 20px;
+background-color: #f4f4f9;
+color: #333;
+}
+.container {
+max-width: 400px;
+margin: 0 auto;
+padding: 20px;
+background-color: #fff;
+border-radius: 8px;
+box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+h2 {
+color: #007bff;
+text-align: center;
+}
+label {
+display: block;
+margin-top: 10px;
+font-weight: bold;
+}
+input[type="number"], select, #poidsTotalCalculé {
+width: calc(100% - 20px);
+padding: 10px;
+margin-top: 5px;
+border: 1px solid #ccc;
+border-radius: 4px;
+box-sizing: border-box;
+}
+#poidsTotalCalculé {
+background-color: #e9ecef; /* Style pour indiquer que c'est un champ calculé */
+font-weight: bold;
+color: #007bff;
+border: 2px solid #007bff;
+}
+button {
+width: 100%;
+padding: 10px;
+margin-top: 20px;
+background-color: #28a745;
+color: white;
+border: none;
+border-radius: 4px;
+cursor: pointer;
+font-size: 16px;
+}
+button:hover {
+background-color: #218838;
+}
+#resultat {
+margin-top: 25px;
+padding: 15px;
+border: 1px solid #ddd;
+border-radius: 4px;
+background-color: #e9ecef;
+text-align: center;
+}
+.rm-value {
+font-size: 1.8em;
+font-weight: bold;
+color: #007bff;
+margin: 10px 0;
+display: block;
+}
+.input-group {
+margin-bottom: 15px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h2>💪 Calculateur 1RM (Brzycki)</h2>
+
+<div class="input-group">
+<label for="utiliseBarre">Utilisez-vous une barre de musculation en fer (hors poulies) ?</label>
+<select id="utiliseBarre" onchange="toggleBarreInputs()">
+<option value="non">Non</option>
+<option value="oui">Oui</option>
+</select>
+</div>
+
+<div id="barreInputsGroup">
+<div class="input-group" id="poidsBarreGroup" style="display:none;">
+<label for="poidsBarre">Poids de la barre (kg) :</label>
+<select id="poidsBarre" onchange="updatePoidsTotal()">
+<option value="2">2 kg</option>
+<option value="6">6 kg</option>
+<option value="8" selected>8 kg</option>
+<option value="9">9 kg</option>
+<option value="11">11 kg</option>
+</select>
+</div>
+
+<div class="input-group" id="chargeAjouteeGroup" style="display:none;">
+<label for="chargeAjoutee">Charge ajoutée (hors barre) en kg :</label>
+<input type="number" id="chargeAjoutee" value="80" min="0" oninput="updatePoidsTotal()">
+</div>
+
+<div class="input-group" id="poidsTotalCalculéGroup" style="display:none;">
+<label for="poidsTotalCalculé">Charge Totale (Barre + Ajoutée) :</label>
+<input type="text" id="poidsTotalCalculé" value="88 kg" readonly>
+</div>
+</div>
+
+<div class="input-group" id="poidsDirectGroup">
+<label for="poidsDirect">Poids total soulevé (Haltère/Machine) en kg :</label>
+<input type="number" id="poidsDirect" value="100" min="1">
+</div>
+
+<div class="input-group">
+<label for="repetitions">Nombre de répétitions (R) :</label>
+<input type="number" id="repetitions" value="5" min="1" max="15" required>
+</div>
+
+<button onclick="calculer1RM()">Calculer le 1RM</button>
+
+<div id="resultat">
+<p>Entrez vos données ci-dessus pour estimer votre 1RM.</p>
+</div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+// Initialise l'affichage et les valeurs
+toggleBarreInputs();
+updatePoidsTotal();
+document.getElementById('resultat').innerHTML = "<p>Entrez vos données ci-dessus pour estimer votre 1RM.</p>";
+});
+
+/**
+* Gère l'affichage des champs en fonction du choix "Utilisez-vous une barre".
+*/
+function toggleBarreInputs() {
+const utiliseBarre = document.getElementById('utiliseBarre').value;
+
+const poidsBarreGroup = document.getElementById('poidsBarreGroup');
+const chargeAjouteeGroup = document.getElementById('chargeAjouteeGroup');
+const poidsTotalCalculéGroup = document.getElementById('poidsTotalCalculéGroup');
+const poidsDirectGroup = document.getElementById('poidsDirectGroup');
+
+if (utiliseBarre === 'oui') {
+// Afficher les champs pour le calcul détaillé
+poidsBarreGroup.style.display = 'block';
+chargeAjouteeGroup.style.display = 'block';
+poidsTotalCalculéGroup.style.display = 'block';
+poidsDirectGroup.style.display = 'none';
+} else {
+// Afficher le champ pour la saisie directe
+poidsBarreGroup.style.display = 'none';
+chargeAjouteeGroup.style.display = 'none';
+poidsTotalCalculéGroup.style.display = 'none';
+poidsDirectGroup.style.display = 'block';
+}
+// Assurez-vous que le poids total est mis à jour (nécessaire pour le calcul)
+updatePoidsTotal();
+}
+
+/**
+* Calcule et affiche le poids total soulevé (Barre + Ajoutée).
+*/
+function updatePoidsTotal() {
+const utiliseBarre = document.getElementById('utiliseBarre').value;
+
+if (utiliseBarre === 'oui') {
+const poidsBarre = parseFloat(document.getElementById('poidsBarre').value) || 0;
+const chargeAjoutee = parseFloat(document.getElementById('chargeAjoutee').value) || 0;
+const poidsTotal = poidsBarre + chargeAjoutee;
+
+document.getElementById('poidsTotalCalculé').value = `${poidsTotal} kg`;
+}
+// Si 'non', le champ calculé est masqué, on utilise le poidsDirect
+}
+
+
+/**
+* Calcule le 1RM en utilisant la formule de Brzycki.
+*/
+function calculer1RM() {
+const utiliseBarre = document.getElementById('utiliseBarre').value;
+const repetitions = parseInt(document.getElementById('repetitions').value);
+const resultatDiv = document.getElementById('resultat');
+
+let poids_net; // Le poids réel à utiliser dans la formule
+
+if (utiliseBarre === 'oui') {
+const poidsBarre = parseFloat(document.getElementById('poidsBarre').value) || 0;
+const chargeAjoutee = parseFloat(document.getElementById('chargeAjoutee').value) || 0;
+poids_net = poidsBarre + chargeAjoutee;
+} else {
+poids_net = parseFloat(document.getElementById('poidsDirect').value) || 0;
+}
+
+if (isNaN(poids_net) || isNaN(repetitions) || poids_net <= 0 || repetitions <= 0) {
+resultatDiv.innerHTML = "<p style='color: red;'>⚠️ Veuillez entrer des valeurs positives valides.</p>";
+return;
+}
+
+// --- Vérification et Formule de Brzycki ---
+let attentionMessage = '';
+if (repetitions > 12) {
+attentionMessage = "<p style='color: orange;'>⚠️ **Attention :** La formule de Brzycki perd en précision au-delà de 12 répétitions.</p>";
+}
+
+const denominateur = 37 - repetitions;
+
+if (denominateur <= 0) {
+resultatDiv.innerHTML = "<p style='color: red;'>Erreur : Formule non applicable pour 37 répétitions ou plus.</p>";
+return;
+}
+
+// Formule de Brzycki : 1RM = Poids * (36 / (37 - Répétitions))
+const rm_estimée = poids_net * (36 / denominateur);
+const rm_arrondie = Math.round(rm_estimée * 100) / 100; // Arrondi à 2 décimales
+
+// Affichage du résultat 1RM
+resultatDiv.innerHTML = `
+${attentionMessage}
+<p style="font-weight: bold;">Poids total utilisé dans le calcul : ${poids_net} kg</p>
+<p>Votre Répétition Maximale (1RM) estimée est de :</p>
+<span class="rm-value">${rm_arrondie} kg</span>
+`;
+}
+</script>
+
+</body>
+</html>
